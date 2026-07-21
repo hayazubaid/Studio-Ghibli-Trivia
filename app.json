@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Spirit & Soot",
+    "slug": "spirit-and-soot",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#243B33",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.spiritandsoot.trivia"
+    },
+    "android": {
+      "package": "com.spiritandsoot.trivia",
+      "adaptiveIcon": {
+        "backgroundColor": "#243B33",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}
