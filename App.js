@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
@@ -18,7 +18,7 @@ import Router from './src/navigation/Router';
 import Backdrop from './src/components/art/Backdrop';
 import Spirit from './src/components/art/Spirit';
 import { houseParty } from './src/theme/colors';
-import { MAX_PHONE_WIDTH } from './src/hooks/useResponsive';
+import { CONTENT_MAX_WIDTH, isDesktopViewport } from './src/hooks/useResponsive';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -32,7 +32,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <PhoneFrame>{fontsLoaded ? <Game /> : <Loading />}</PhoneFrame>
+      <Frame>{fontsLoaded ? <Game /> : <Loading />}</Frame>
     </SafeAreaProvider>
   );
 }
@@ -59,16 +59,21 @@ function Loading() {
 }
 
 /**
- * On phones this is a plain full-bleed container. In a desktop browser it
- * boxes the app into a handset-width column so `expo start --web` shows the
- * real mobile layout rather than a stretched one.
+ * Full-bleed on anything phone-sized — every handset width and both
+ * orientations fill the viewport with no letterboxing.
+ *
+ * On a wide viewport the content is centred in a readable column instead of
+ * being stretched across the whole window. Decided by width, not platform, so
+ * a browser and a tablet of the same size agree.
  */
-function PhoneFrame({ children }) {
-  if (Platform.OS !== 'web') return <View style={styles.flex}>{children}</View>;
+function Frame({ children }) {
+  const { width, height } = useWindowDimensions();
+
+  if (!isDesktopViewport(width, height)) return <View style={styles.flex}>{children}</View>;
 
   return (
-    <View style={styles.webPage}>
-      <View style={styles.webPhone}>{children}</View>
+    <View style={styles.widePage}>
+      <View style={styles.wideColumn}>{children}</View>
     </View>
   );
 }
@@ -76,16 +81,15 @@ function PhoneFrame({ children }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  webPage: {
+  widePage: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: '#161E2E',
   },
-  webPhone: {
+  wideColumn: {
     flex: 1,
     width: '100%',
-    maxWidth: MAX_PHONE_WIDTH,
+    maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: 'center',
     overflow: 'hidden',
     backgroundColor: '#243B33',

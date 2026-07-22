@@ -50,6 +50,31 @@ npx expo start --clear
 
 ---
 
+## Deploying the web version
+
+No Next.js conversion is needed — Expo compiles this same codebase to a static site.
+
+```bash
+npm run build:web     # -> dist/  (index.html + one JS bundle + fonts)
+npx serve dist        # preview the production build locally
+```
+
+**Vercel:** import the repo at [vercel.com/new](https://vercel.com/new) and accept the
+defaults. `vercel.json` already supplies the build command (`npx expo export --platform
+web`), the output directory (`dist`), and a catch-all rewrite so refreshes and shared
+links never 404. Pushes to `main` deploy; other branches get preview URLs.
+
+`web.output` is `single`, so the export is a Single Page Application — correct here,
+since navigation is in-memory rather than URL-based.
+
+`public/index.html` is the HTML template. It carries the mobile-browser fixes:
+`viewport-fit=cover` so notch insets reach `react-native-safe-area-context`,
+`overscroll-behavior: none` to kill the iOS rubber-band white flash, `100dvh` to track
+Safari's collapsing address bar, and `-webkit-text-size-adjust` to stop Safari inflating
+text in landscape. Title, description and theme colour come from `app.json`.
+
+---
+
 ## How the game works
 
 | Step | What happens |
@@ -134,8 +159,13 @@ breakdown and per-question theming all pick it up automatically.
 
 ## Notes
 
-- Responsive from a 320pt phone up to a tablet in portrait: layout scales from a
-  390x844 baseline, type scales more gently than layout, and every screen scrolls.
+- Responsive from a 320pt phone upward, keyed off viewport size rather than platform.
+  Below 768px wide (or any short viewport) the app is full-bleed; above it the content
+  centres in a 720px column. A handset in landscape stays full-bleed and the quiz puts
+  the question beside the answers so all four stay visible without scrolling.
+- Layout scales from a 390x844 baseline; type scales more gently than layout. On a short
+  landscape screen the limiting dimension governs, so paddings don't inflate on the axis
+  with no room.
 - All artwork is original SVG drawn for this project — soot sprites, kodama, a hearth
   flame, an acorn, a wave and a broom. No film assets are used or reproduced.
 - This is an unofficial fan-made quiz. Studio Ghibli films and characters belong to
