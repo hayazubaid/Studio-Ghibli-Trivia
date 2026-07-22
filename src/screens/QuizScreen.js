@@ -21,7 +21,7 @@ import { useResponsive } from '../hooks/useResponsive';
 import useCountdown from '../hooks/useCountdown';
 
 export default function QuizScreen() {
-  const { scale, isCompact } = useResponsive();
+  const { scale, isCompact, isShortLandscape } = useResponsive();
   const { reset: resetNav, replace } = useNavigation();
   const {
     state,
@@ -92,17 +92,20 @@ export default function QuizScreen() {
         title={isMultiplayer ? player?.name : 'Solo journey'}
         subtitle={`Question ${turnForPlayer} of ${turnsPerPlayer}`}
         onBack={() => resetNav('Home')}
+        // Sideways there is no vertical room to spare — tighten the header so
+        // all four answers clear the fold.
+        style={isShortLandscape ? { marginBottom: scale(6) } : null}
         right={
           <TimerRing
             progress={clock.progress}
             seconds={revealed ? '—' : clock.displaySeconds}
             palette={palette}
-            size={scale(isCompact ? 48 : 54)}
+            size={scale(isShortLandscape ? 42 : isCompact ? 48 : 54)}
           />
         }
       />
 
-      <View style={{ marginBottom: scale(12) }}>
+      <View style={{ marginBottom: scale(isShortLandscape ? 6 : 12) }}>
         <ProgressTrail current={turnIndex} total={questions.length} palette={palette} />
       </View>
 
@@ -111,57 +114,70 @@ export default function QuizScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <Card style={{ marginBottom: scale(14) }}>
-          <View style={styles.metaRow}>
-            <StaticChip label={film?.title ?? ''} tint={`${palette.primary}1F`} textColor={palette.primary} />
-            <StaticChip
-              label={DIFFICULTY_META[question.difficulty].label}
-              tint="rgba(42,58,66,0.07)"
-              textColor={base.inkSoft}
-              style={{ marginLeft: 8 }}
-            />
-            {player?.streak > 1 && !revealed ? (
-              <StaticChip
-                label={`${player.streak} streak`}
-                tint={`${palette.secondary}33`}
-                textColor={base.ink}
-                style={{ marginLeft: 8 }}
+        {/*
+          Portrait stacks question over answers. A phone on its side is too
+          short for that, so the two sit side by side instead — everything
+          stays visible without scrolling.
+        */}
+        <View style={isShortLandscape ? styles.twoColumn : null}>
+          <View style={isShortLandscape ? styles.column : null}>
+            <Card style={{ marginBottom: isShortLandscape ? 0 : scale(14) }}>
+              <View style={styles.metaRow}>
+                <StaticChip
+                  label={film?.title ?? ''}
+                  tint={`${palette.primary}1F`}
+                  textColor={palette.primary}
+                />
+                <StaticChip
+                  label={DIFFICULTY_META[question.difficulty].label}
+                  tint="rgba(42,58,66,0.07)"
+                  textColor={base.inkSoft}
+                  style={{ marginLeft: 8 }}
+                />
+                {player?.streak > 1 && !revealed ? (
+                  <StaticChip
+                    label={`${player.streak} streak`}
+                    tint={`${palette.secondary}33`}
+                    textColor={base.ink}
+                    style={{ marginLeft: 8 }}
+                  />
+                ) : null}
+              </View>
+
+              <GText variant="question" color={base.ink} style={{ marginTop: scale(12) }}>
+                {question.prompt}
+              </GText>
+            </Card>
+          </View>
+
+          <View style={isShortLandscape ? styles.column : null}>
+            {question.options.map((option, index) => (
+              <AnswerOption
+                key={`${question.id}-${index}`}
+                label={option}
+                index={index}
+                palette={palette}
+                onPress={onChoose}
+                disabled={revealed}
+                revealed={revealed}
+                isCorrect={revealed && index === question.answer}
+                isChosen={selectedIndex === index}
+              />
+            ))}
+
+            {revealed ? (
+              <RevealPanel
+                result={lastResult}
+                timedOut={timedOut}
+                note={question.note}
+                palette={palette}
+                motif={film?.motif}
+                onNext={next}
+                nextLabel={isLastQuestion ? 'See the results' : 'Next question'}
               />
             ) : null}
           </View>
-
-          <GText variant="question" color={base.ink} style={{ marginTop: scale(12) }}>
-            {question.prompt}
-          </GText>
-        </Card>
-
-        <View>
-          {question.options.map((option, index) => (
-            <AnswerOption
-              key={`${question.id}-${index}`}
-              label={option}
-              index={index}
-              palette={palette}
-              onPress={onChoose}
-              disabled={revealed}
-              revealed={revealed}
-              isCorrect={revealed && index === question.answer}
-              isChosen={selectedIndex === index}
-            />
-          ))}
         </View>
-
-        {revealed ? (
-          <RevealPanel
-            result={lastResult}
-            timedOut={timedOut}
-            note={question.note}
-            palette={palette}
-            motif={film?.motif}
-            onNext={next}
-            nextLabel={isLastQuestion ? 'See the results' : 'Next question'}
-          />
-        ) : null}
 
         <View style={{ height: scale(16) }} />
         </ScrollView>
@@ -184,4 +200,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { paddingBottom: 8 },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  // Short-landscape only: question beside answers instead of above them.
+  // `gap` rather than a margin — a margin is not subtracted from the space
+  // the two flex:1 columns divide up, which pushes the row past the viewport.
+  twoColumn: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  column: { flex: 1, minWidth: 0 },
 });

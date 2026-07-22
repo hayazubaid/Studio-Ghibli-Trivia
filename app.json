@@ -22,7 +22,14 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "bundler": "metro"
+      "bundler": "metro",
+      "output": "single",
+      "name": "Spirit & Soot",
+      "shortName": "Spirit & Soot",
+      "lang": "en",
+      "description": "A Studio Ghibli trivia game. Six films, 120 questions, solo or in teams.",
+      "themeColor": "#243B33",
+      "backgroundColor": "#243B33"
     },
     "plugins": [
       "expo-font"

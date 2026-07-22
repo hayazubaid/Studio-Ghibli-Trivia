@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!--
+      viewport-fit=cover is what lets env(safe-area-inset-*) report real values.
+      Without it react-native-safe-area-context sees zero insets on mobile web and
+      content can sit under a notch or a home indicator.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
+    />
+    <title>%WEB_TITLE%</title>
+
+    <!-- Link previews. description and theme-color are injected from app.json. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Spirit &amp; Soot" />
+    <meta
+      property="og:description"
+      content="A Studio Ghibli trivia game. Six films, 120 questions, solo or in teams."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- The `react-native-web` recommended style reset, plus mobile-browser fixes. -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background-color: #243b33;
+      }
+      body {
+        /* Scrolling is handled by <ScrollView>, not the document. */
+        overflow: hidden;
+        /* Stops the iOS rubber-band bounce revealing a white strip. */
+        overscroll-behavior: none;
+        /* Stops Safari inflating body text when a phone rotates to landscape. */
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /*
+        Track the dynamic viewport so the layout follows Safari's collapsing
+        address bar instead of overflowing behind it.
+      */
+      @supports (height: 100dvh) {
+        html,
+        body,
+        #root {
+          height: 100dvh;
+        }
+      }
+      /* Removes the 300ms double-tap-to-zoom delay on answer buttons. */
+      [role='button'],
+      button {
+        touch-action: manipulation;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
