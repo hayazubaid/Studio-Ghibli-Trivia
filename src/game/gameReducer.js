@@ -73,6 +73,9 @@ export function gameReducer(state, action) {
         filmIds: settings.filmIds,
         difficulty: settings.difficulty,
         count: settings.questionsPerPlayer * Math.max(players.length, 1),
+        // Live API questions, injected by the provider. Empty if the fetch
+        // hasn't landed or failed — the round just uses the built-in bank.
+        extraQuestions: action.extraQuestions || [],
       });
 
       return {

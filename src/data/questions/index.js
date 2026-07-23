@@ -52,9 +52,18 @@ const DIFFICULTY_ORDER = { easy: 0, medium: 1, hard: 2 };
  * @param {string}   difficulty     'easy' | 'medium' | 'hard' | 'mixed'
  * @param {number}   count          How many questions to return.
  * @param {boolean}  ramp           Order the round easy → hard.
+ * @param {object[]} extraQuestions Extra questions (e.g. fetched from the API)
+ *                                  to merge into the draw. Empty by default, so
+ *                                  the built-in bank behaves exactly as before.
  */
-export function buildRound({ filmIds = [], difficulty = 'mixed', count = 10, ramp = true } = {}) {
-  const pool = ALL_QUESTIONS.filter((q) => {
+export function buildRound({
+  filmIds = [],
+  difficulty = 'mixed',
+  count = 10,
+  ramp = true,
+  extraQuestions = [],
+} = {}) {
+  const pool = [...ALL_QUESTIONS, ...extraQuestions].filter((q) => {
     const filmOk = filmIds.length === 0 || filmIds.includes(q.film);
     const diffOk = difficulty === 'mixed' || q.difficulty === difficulty;
     return filmOk && diffOk;
@@ -93,8 +102,8 @@ function balanceAcrossFilms(pool, filmIds, count) {
 }
 
 /** Largest round the current filters can support, used to cap the UI. */
-export function availableCount({ filmIds = [], difficulty = 'mixed' } = {}) {
-  return ALL_QUESTIONS.filter((q) => {
+export function availableCount({ filmIds = [], difficulty = 'mixed', extraQuestions = [] } = {}) {
+  return [...ALL_QUESTIONS, ...extraQuestions].filter((q) => {
     const filmOk = filmIds.length === 0 || filmIds.includes(q.film);
     const diffOk = difficulty === 'mixed' || q.difficulty === difficulty;
     return filmOk && diffOk;
