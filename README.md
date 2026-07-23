@@ -75,6 +75,41 @@ text in landscape. Title, description and theme colour come from `app.json`.
 
 ---
 
+## AI-generated questions (optional)
+
+The home screen lets the player choose **Classic** (the built-in questions) or
+**AI-generated** (a fresh round written on the spot). The AI path is powered by a Vercel
+serverless function, `api/questions.js`, which calls a **free OpenRouter model**
+(`openai/gpt-oss-20b:free`) and returns questions in the app's own shape.
+
+**It needs one environment variable to work: `OPENROUTER_API_KEY`.**
+
+- Get a free key at [openrouter.ai](https://openrouter.ai/keys).
+- In the Vercel project: **Settings → Environment Variables → add `OPENROUTER_API_KEY`**,
+  then redeploy.
+- The key lives **only** in Vercel — never in the client bundle or this repo.
+
+Until the key is set, the endpoint returns an empty list and the app degrades gracefully:
+Classic mode is unaffected, and choosing AI mode shows a "try again / play the classic
+questions" screen instead of breaking.
+
+**Honest caveats about the free model:**
+- It's a small open model, so it can occasionally get a Ghibli detail wrong — the prompt
+  pushes hard for accuracy and the endpoint drops any malformed question, but it is not as
+  reliable as the hand-written 120.
+- OpenRouter's free tier is rate-limited (roughly ~20/min and a small daily cap unless the
+  account has ever added ~$10 of credit). On a busy public URL you may hit that wall; the
+  app then falls back to the classic questions.
+
+To swap providers or model, edit `MODEL` (and the request) in `api/questions.js`. To route
+to a paid model (e.g. Claude or an OpenAI model) instead, change the endpoint URL, model,
+and the `*_API_KEY` env var — the app side needs no changes.
+
+`vercel.json` declares the function and rewrites everything **except** `/api/*` to the SPA,
+so the endpoint is reachable alongside the static site.
+
+---
+
 ## How the game works
 
 | Step | What happens |

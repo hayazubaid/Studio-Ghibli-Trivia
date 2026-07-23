@@ -20,6 +20,8 @@ export const DEFAULT_SETTINGS = {
 export const initialState = {
   status: STATUS.SETUP,
   mode: 'solo',
+  // 'classic' plays the built-in questions; 'ai' generates a round on the fly.
+  questionSource: 'classic',
   settings: DEFAULT_SETTINGS,
   players: [],
   questions: [],
@@ -60,6 +62,9 @@ export function gameReducer(state, action) {
         players: action.mode === 'solo' ? [] : state.players,
       };
 
+    case 'SET_SOURCE':
+      return { ...state, questionSource: action.source };
+
     case 'UPDATE_SETTINGS':
       return { ...state, settings: { ...state.settings, ...action.settings } };
 
@@ -73,9 +78,11 @@ export function gameReducer(state, action) {
         filmIds: settings.filmIds,
         difficulty: settings.difficulty,
         count: settings.questionsPerPlayer * Math.max(players.length, 1),
-        // Live API questions, injected by the provider. Empty if the fetch
-        // hasn't landed or failed — the round just uses the built-in bank.
+        // Live/generated questions, injected by the provider. Empty if a fetch
+        // hasn't landed or failed.
         extraQuestions: action.extraQuestions || [],
+        // 'classic' or 'ai' — decides which pool the round is drawn from.
+        source: action.source || state.questionSource,
       });
 
       return {
@@ -180,7 +187,12 @@ export function gameReducer(state, action) {
       return { ...state, status: STATUS.SETUP, questions: [], turnIndex: 0 };
 
     case 'RESET':
-      return { ...initialState, settings: state.settings, mode: state.mode };
+      return {
+        ...initialState,
+        settings: state.settings,
+        mode: state.mode,
+        questionSource: state.questionSource,
+      };
 
     default:
       return state;
