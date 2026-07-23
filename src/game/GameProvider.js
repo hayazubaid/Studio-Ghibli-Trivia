@@ -1,4 +1,13 @@
-import React, { createContext, useCallback, useContext, useMemo, useReducer } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import {
   gameReducer,
   initialState,
@@ -8,6 +17,8 @@ import {
   STATUS,
 } from './gameReducer';
 import { rankPlayers } from './scoring';
+import { availableCount } from '../data/questions';
+import { loadApiQuestions } from '../data/ghibliApi';
 
 const GameContext = createContext(null);
 
@@ -19,12 +30,30 @@ const GameContext = createContext(null);
 export function GameProvider({ children }) {
   const [state, dispatch] = useReducer(gameReducer, initialState);
 
+  // Release-year questions fetched from the Ghibli API. Starts empty and stays
+  // empty if the fetch fails, so the game always works on the built-in bank.
+  const [apiQuestions, setApiQuestions] = useState([]);
+  // A ref lets startGame read the latest value without being re-created.
+  const apiQuestionsRef = useRef(apiQuestions);
+  apiQuestionsRef.current = apiQuestions;
+
+  useEffect(() => {
+    let cancelled = false;
+    loadApiQuestions().then((questions) => {
+      if (!cancelled) setApiQuestions(questions);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const actions = useMemo(
     () => ({
       setMode: (mode) => dispatch({ type: 'SET_MODE', mode }),
       updateSettings: (settings) => dispatch({ type: 'UPDATE_SETTINGS', settings }),
       setPlayers: (players) => dispatch({ type: 'SET_PLAYERS', players }),
-      startGame: (payload = {}) => dispatch({ type: 'START_GAME', ...payload }),
+      startGame: (payload = {}) =>
+        dispatch({ type: 'START_GAME', extraQuestions: apiQuestionsRef.current, ...payload }),
       beginTurn: () => dispatch({ type: 'BEGIN_TURN' }),
       answer: (index, secondsLeft) => dispatch({ type: 'ANSWER', index, secondsLeft }),
       timeout: () => dispatch({ type: 'ANSWER', index: null, secondsLeft: 0 }),
@@ -33,6 +62,13 @@ export function GameProvider({ children }) {
       reset: () => dispatch({ type: 'RESET' }),
     }),
     []
+  );
+
+  // Available-question count that includes the API questions, for the setup
+  // screen's live totals and its "enough questions?" guard.
+  const countAvailable = useCallback(
+    (filters) => availableCount({ ...filters, extraQuestions: apiQuestions }),
+    [apiQuestions]
   );
 
   const derived = useMemo(() => {
@@ -53,7 +89,10 @@ export function GameProvider({ children }) {
     };
   }, [state]);
 
-  const value = useMemo(() => ({ state, ...derived, ...actions }), [state, derived, actions]);
+  const value = useMemo(
+    () => ({ state, apiQuestions, countAvailable, ...derived, ...actions }),
+    [state, apiQuestions, countAvailable, derived, actions]
+  );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

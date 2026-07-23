@@ -11,7 +11,7 @@ import Spirit from '../components/art/Spirit';
 import { useNavigation } from '../navigation/NavigationProvider';
 import { useGame } from '../game/GameProvider';
 import { FILMS } from '../data/films';
-import { availableCount, countByFilm, DIFFICULTY_META } from '../data/questions';
+import { countByFilm, DIFFICULTY_META } from '../data/questions';
 import { houseParty } from '../theme/colors';
 import { base, radius } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
@@ -28,7 +28,7 @@ const TIMERS = [15, 20, 30];
 
 export default function RoundSetupScreen() {
   const { navigate } = useNavigation();
-  const { state, startGame } = useGame();
+  const { state, startGame, countAvailable } = useGame();
   const { scale } = useResponsive();
 
   const [filmIds, setFilmIds] = useState([]); // empty === all films
@@ -38,7 +38,10 @@ export default function RoundSetupScreen() {
 
   const playerCount = Math.max(state.players.length, 1);
 
-  const pool = useMemo(() => availableCount({ filmIds, difficulty }), [filmIds, difficulty]);
+  const pool = useMemo(
+    () => countAvailable({ filmIds, difficulty }),
+    [filmIds, difficulty, countAvailable]
+  );
 
   const needed = questionsPerPlayer * playerCount;
   const shortfall = needed > pool;
