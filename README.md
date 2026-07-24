@@ -82,12 +82,33 @@ The home screen lets the player choose **Classic** (the built-in questions) or
 serverless function, `api/questions.js`, which calls a **free OpenRouter model**
 (`openai/gpt-oss-20b:free`) and returns questions in the app's own shape.
 
-**It needs one environment variable to work: `OPENROUTER_API_KEY`.**
+**It needs one environment variable to work: `OPENROUTER_API_KEY`** (free key from
+[openrouter.ai/keys](https://openrouter.ai/keys)). This key is read **only** by the
+serverless function on the server — never the client bundle, never committed to the repo.
 
-- Get a free key at [openrouter.ai](https://openrouter.ai/keys).
-- In the Vercel project: **Settings → Environment Variables → add `OPENROUTER_API_KEY`**,
+### Local: use a `.env` file
+
+```bash
+cp .env.example .env.local          # then paste your key into .env.local
+npm run build:web                   # build the web app once
+npm run dev:api                     # serves app + /api on http://localhost:8090
+```
+
+`dev-server.js` loads `.env.local` and runs the real function, so you can test AI mode on
+your machine with no Vercel account. (`expo start` alone can't — Metro doesn't serve the
+`/api` function.) `.env` and `.env.local` are gitignored; **never** commit a real key, and
+never prefix it with `EXPO_PUBLIC_` (that would inline it into the browser bundle).
+
+### Production: the key must live where the function runs
+
+A committed `.env` does **not** work in production — Vercel intentionally ignores committed
+env files, and a secret in a public repo would leak. So on Vercel the key has to be stored
+by the platform. Two ways, pick one:
+
+- **Dashboard:** project **Settings → Environment Variables → add `OPENROUTER_API_KEY`**,
   then redeploy.
-- The key lives **only** in Vercel — never in the client bundle or this repo.
+- **CLI (no dashboard):** `vercel env add OPENROUTER_API_KEY production` — stores it in
+  Vercel from your terminal; `vercel env pull .env.local` pulls it back down for local use.
 
 Until the key is set, the endpoint returns an empty list and the app degrades gracefully:
 Classic mode is unaffected, and choosing AI mode shows a "try again / play the classic
