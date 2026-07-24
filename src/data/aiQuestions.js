@@ -13,10 +13,13 @@
  */
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const MODEL = 'openai/gpt-oss-20b:free';
-const MAX_COUNT = 12;
-const FETCH_TIMEOUT_MS = 50000; // Free models can be slow; the round waits on this.
-const MAX_ATTEMPTS = 2; // One retry to top up a short batch.
+// A fast, currently-available free model. If it starts rate-limiting, swap for
+// another ":free" id from https://openrouter.ai/models?max_price=0.
+const MODEL = 'google/gemma-4-26b-a4b-it:free';
+const MAX_COUNT = 8;
+const BATCH_SIZE = 4; // Small requests come back fast; large ones can stall.
+const FETCH_TIMEOUT_MS = 30000; // Per request. Small batches rarely need this long.
+const MAX_ATTEMPTS = 4; // Enough batches to reach the target even if some fall short.
 
 // Kept in sync with src/data/films.js.
 const FILMS = {
@@ -195,10 +198,11 @@ export async function loadAiQuestions({ filmIds = [], difficulty = 'mixed', coun
   const seen = new Set();
   let lastReason = 'empty';
 
-  // Ask for the full count; if the model under-delivers, one top-up attempt
-  // fills the gap so "12 questions" reliably yields 12.
+  // Generate in small batches until the round is full. Small requests return
+  // fast and reliably where one large request can stall or time out; each batch
+  // is spread across all selected films, and duplicates are dropped.
   for (let attempt = 0; attempt < MAX_ATTEMPTS && collected.length < target; attempt += 1) {
-    const need = target - collected.length;
+    const need = Math.min(BATCH_SIZE, target - collected.length);
     const { questions, reason } = await requestBatch({ scopeIds, difficulty, count: need, key });
     lastReason = reason;
 
@@ -210,7 +214,8 @@ export async function loadAiQuestions({ filmIds = [], difficulty = 'mixed', coun
       }
     }
 
-    // Don't retry a hard failure (auth, rate limit, network).
+    // Stop hammering on a hard failure (auth, rate limit, network/timeout);
+    // whatever we've collected so far still makes a playable round.
     if (reason !== 'ok') break;
   }
 

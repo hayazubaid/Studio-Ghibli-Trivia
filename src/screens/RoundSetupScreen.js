@@ -23,7 +23,7 @@ const DIFFICULTY_OPTIONS = [
   { id: 'hard', label: DIFFICULTY_META.hard.label },
 ];
 
-const LENGTHS = [5, 8, 12];
+const LENGTHS = [5, 8];
 const TIMERS = [15, 20, 30];
 
 export default function RoundSetupScreen() {
