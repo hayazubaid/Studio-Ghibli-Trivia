@@ -88,7 +88,14 @@ export default function GeneratingScreen({ settings, players }) {
   };
 
   if (error) {
-    const isRate = String(error).includes('429') || String(error).includes('openrouter_4');
+    const reason = String(error);
+    const isRate = reason.includes('429') || reason.includes('openrouter_4');
+    const noKey = reason === 'not_configured';
+    const message = noKey
+      ? 'This build has no OpenRouter key, so AI questions are off. Add EXPO_PUBLIC_OPENROUTER_API_KEY to .env.local and restart, or play the classic questions.'
+      : isRate
+      ? 'The free question generator is busy or has hit its daily limit. Try again in a bit, or play the classic questions.'
+      : 'Couldn’t generate questions just now. Try again, or play the classic questions.';
     return (
       <Screen palette={houseParty} scroll={false} contentStyle={styles.center}>
         <Spirit motif="soot" size={scale(80)} />
@@ -101,9 +108,7 @@ export default function GeneratingScreen({ settings, players }) {
           align="center"
           style={{ marginTop: scale(8), opacity: 0.9 }}
         >
-          {isRate
-            ? 'The free question generator is busy or has hit its daily limit. Try again in a bit, or play the classic questions.'
-            : 'Couldn’t generate questions just now. Try again, or play the classic questions.'}
+          {message}
         </GText>
 
         <View style={{ height: scale(24) }} />
