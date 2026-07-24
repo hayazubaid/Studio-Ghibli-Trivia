@@ -2,6 +2,7 @@ import HomeScreen from '../screens/HomeScreen';
 import ModeScreen from '../screens/ModeScreen';
 import TeamSetupScreen from '../screens/TeamSetupScreen';
 import RoundSetupScreen from '../screens/RoundSetupScreen';
+import GeneratingScreen from '../screens/GeneratingScreen';
 import QuizScreen from '../screens/QuizScreen';
 import ResultsScreen from '../screens/ResultsScreen';
 import HowToPlayScreen from '../screens/HowToPlayScreen';
@@ -15,6 +16,7 @@ export const ROUTES = {
   Mode: ModeScreen,
   TeamSetup: TeamSetupScreen,
   RoundSetup: RoundSetupScreen,
+  Generating: GeneratingScreen,
   Quiz: QuizScreen,
   Results: ResultsScreen,
   HowToPlay: HowToPlayScreen,

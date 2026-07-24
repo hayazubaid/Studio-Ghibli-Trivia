@@ -11,7 +11,7 @@ import Spirit from '../components/art/Spirit';
 import { useNavigation } from '../navigation/NavigationProvider';
 import { useGame } from '../game/GameProvider';
 import { FILMS } from '../data/films';
-import { countByFilm, DIFFICULTY_META } from '../data/questions';
+import { DIFFICULTY_META } from '../data/questions';
 import { houseParty } from '../theme/colors';
 import { base, radius } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
@@ -23,13 +23,15 @@ const DIFFICULTY_OPTIONS = [
   { id: 'hard', label: DIFFICULTY_META.hard.label },
 ];
 
-const LENGTHS = [5, 8, 12];
+const LENGTHS = [5, 8];
 const TIMERS = [15, 20, 30];
 
 export default function RoundSetupScreen() {
   const { navigate } = useNavigation();
-  const { state, startGame, countAvailable } = useGame();
+  const { state, startGame, countAvailable, questionSource } = useGame();
   const { scale } = useResponsive();
+
+  const isAi = questionSource === 'ai';
 
   const [filmIds, setFilmIds] = useState([]); // empty === all films
   const [difficulty, setDifficulty] = useState('mixed');
@@ -44,19 +46,24 @@ export default function RoundSetupScreen() {
   );
 
   const needed = questionsPerPlayer * playerCount;
-  const shortfall = needed > pool;
+  // AI mode generates exactly what it needs, so it can never fall short.
+  const shortfall = !isAi && needed > pool;
 
   const toggleFilm = (id) =>
     setFilmIds((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]));
 
   const begin = () => {
-    startGame({
-      settings: { filmIds, difficulty, questionsPerPlayer, timeLimit },
-      players:
-        state.players.length > 0
-          ? state.players
-          : [{ id: 'solo', name: 'You', spirit: 'soot' }],
-    });
+    const settings = { filmIds, difficulty, questionsPerPlayer, timeLimit };
+    const players =
+      state.players.length > 0 ? state.players : [{ id: 'solo', name: 'You', spirit: 'soot' }];
+
+    if (isAi) {
+      // Hand off to the loading screen, which generates then starts the quiz.
+      navigate('Generating', { settings, players });
+      return;
+    }
+
+    startGame({ settings, players });
     navigate('Quiz');
   };
 
@@ -65,7 +72,7 @@ export default function RoundSetupScreen() {
       palette={houseParty}
       footer={
         <GButton
-          label={shortfall ? 'Not enough questions' : 'Begin the round'}
+          label={shortfall ? 'Not enough questions' : isAi ? 'Generate the round' : 'Begin the round'}
           palette={houseParty}
           disabled={shortfall}
           onPress={begin}
@@ -74,7 +81,10 @@ export default function RoundSetupScreen() {
     >
       <TopBar
         title="Set the round"
-        subtitle={state.players.length > 1 ? `${state.players.length} teams` : 'Solo journey'}
+        subtitle={
+          (state.players.length > 1 ? `${state.players.length} teams` : 'Solo journey') +
+          (isAi ? ' · AI questions' : '')
+        }
       />
 
       <Section label="Films" hint={filmIds.length === 0 ? 'All six' : `${filmIds.length} selected`}>
@@ -117,7 +127,7 @@ export default function RoundSetupScreen() {
                     {film.title}
                   </GText>
                   <GText variant="caption" color={base.inkFaint}>
-                    {film.year} · {countByFilm(film.id)} questions
+                    {film.year} · {film.director}
                   </GText>
                 </View>
                 <View
@@ -166,7 +176,7 @@ export default function RoundSetupScreen() {
 
       <Section
         label="Questions each"
-        hint={`${needed} question${needed === 1 ? '' : 's'} drawn from ${pool} available`}
+        hint={`${needed} question${needed === 1 ? '' : 's'} this round`}
       >
         <View style={styles.wrap}>
           {LENGTHS.map((n) => (
@@ -199,8 +209,8 @@ export default function RoundSetupScreen() {
 
       {shortfall ? (
         <GText variant="caption" color={base.cream} style={{ opacity: 0.9 }}>
-          That combination needs {needed} questions but only {pool} match. Pick more films, an
-          easier mix, or a shorter round.
+          That combination doesn’t have enough questions for a round this long. Pick more films,
+          an easier mix, or a shorter round.
         </GText>
       ) : null}
     </Screen>

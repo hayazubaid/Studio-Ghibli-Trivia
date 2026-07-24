@@ -4,19 +4,26 @@ import Screen from '../components/ui/Screen';
 import GText from '../components/ui/GText';
 import GButton from '../components/ui/GButton';
 import Card from '../components/ui/Card';
+import Chip from '../components/ui/Chip';
 import Spirit from '../components/art/Spirit';
 import { useNavigation } from '../navigation/NavigationProvider';
+import { useGame } from '../game/GameProvider';
 import { houseParty } from '../theme/colors';
 import { base } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
 import useRecords from '../game/useRecords';
-import { ALL_QUESTIONS } from '../data/questions';
 import { FILMS } from '../data/films';
+
+const SOURCE_BLURB = {
+  classic: 'Our hand-written questions across the six films.',
+  ai: 'Fresh questions generated for you, on the same six films.',
+};
 
 export default function HomeScreen() {
   const { navigate } = useNavigation();
   const { scale, isCompact } = useResponsive();
   const { records } = useRecords();
+  const { questionSource, setSource } = useGame();
 
   const title = useRef(new Animated.Value(0)).current;
 
@@ -62,9 +69,13 @@ export default function HomeScreen() {
       <View style={{ height: scale(isCompact ? 22 : 34) }} />
 
       <Card tone="translucent" style={{ marginBottom: scale(18) }}>
+        {/*
+          No question count is shown. The bank is no longer a fixed number —
+          the 120 built-in questions are joined by live ones from the API and
+          fresh ones generated on the fly — so advertising a total would be
+          both wrong and beside the point.
+        */}
         <View style={styles.statRow}>
-          <Stat label="Questions" value={ALL_QUESTIONS.length} />
-          <Divider />
           <Stat label="Films" value={FILMS.length} />
           <Divider />
           <Stat label="Best" value={records.bestScore || '—'} />
@@ -78,6 +89,31 @@ export default function HomeScreen() {
             Six films. One bathhouse. No looking back.
           </GText>
         )}
+      </Card>
+
+      <Card tone="translucent" style={{ marginBottom: scale(18) }}>
+        <GText variant="label" color={base.inkFaint} style={{ marginBottom: scale(10) }}>
+          CHOOSE YOUR QUESTIONS
+        </GText>
+        <View style={styles.sourceRow}>
+          <Chip
+            label="Classic"
+            selected={questionSource === 'classic'}
+            onPress={() => setSource('classic')}
+            palette={houseParty}
+            style={styles.sourceChip}
+          />
+          <Chip
+            label="AI-generated"
+            selected={questionSource === 'ai'}
+            onPress={() => setSource('ai')}
+            palette={houseParty}
+            style={styles.sourceChip}
+          />
+        </View>
+        <GText variant="caption" color={base.inkSoft} style={{ marginTop: scale(10) }}>
+          {SOURCE_BLURB[questionSource]}
+        </GText>
       </Card>
 
       <GButton
@@ -119,4 +155,6 @@ const styles = StyleSheet.create({
   statRow: { flexDirection: 'row', alignItems: 'center' },
   stat: { flex: 1 },
   divider: { width: 1, height: 30, backgroundColor: 'rgba(42,58,66,0.12)' },
+  sourceRow: { flexDirection: 'row' },
+  sourceChip: { marginRight: 8 },
 });
